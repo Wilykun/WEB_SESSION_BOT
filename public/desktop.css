@@ -121,6 +121,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
   font-size: 13px;
   padding: 8px 11px;
   border-radius: 9px;
+  transition: background .2s ease, color .2s ease;
 }
 .topnav a:hover { color: var(--text); background: rgba(231, 250, 238, .04); }
 .theme-toggle {
@@ -727,7 +728,7 @@ html[data-theme="light"] .overlay { background: rgba(255, 255, 255, .75); }
 /* ---------- Toolbar navigasi (desktop: link inline + .active) ---------- */
 .topbar-actions { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .topnav a.active { color: var(--green2); background: rgba(71, 193, 119, .1); }
-.menu-toggle, .mobile-nav { display: none !important; }
+.menu-toggle, .mobile-nav, .nav-backdrop { display: none !important; }
 
 main.container { width: 100%; max-width: 920px; margin: 0 auto; padding: 0 28px; }
 
@@ -918,6 +919,7 @@ button.btn-primary::after { content: '→'; font-weight: 800; }
 html.sb-no-anim .topbar, html.sb-no-anim .hero > *, html.sb-no-anim .page-head > *, html.sb-no-anim .hero-art, html.sb-no-anim .step, html.sb-no-anim .status-card, html.sb-no-anim .info-update-item, html.sb-no-anim .about-card, html.sb-no-anim .dev-card, html.sb-no-anim .tutorial-card, html.sb-no-anim .page-footer { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; }
+  .mobile-nav, .nav-backdrop, .menu-toggle .mt-line, .mobile-nav .nav-item, .mobile-nav .side-nav-label, .mobile-nav .side-nav-divider, .mobile-nav .drawer-head, .mobile-nav .drawer-foot { transition-duration: .01ms !important; transition-delay: 0ms !important; }
 }
 
 /* Tentang di beranda jadi spoiler (tertutup default, hemat tempat di HP). */
@@ -996,9 +998,34 @@ html.sb-no-anim .topbar, html.sb-no-anim .hero > *, html.sb-no-anim .page-head >
   .topnav { display: none; }
   .method-grid { grid-template-columns: 1fr; }
   .demo-badge { display: none; }
-  .menu-toggle { display: inline-grid !important; position: relative; place-items: center; width: 34px; height: 34px; flex: none; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); color: var(--text); cursor: pointer; line-height: 0; }
-  .menu-toggle svg { display: block; }
-  .mobile-nav:not([hidden]) { display: block !important; position: sticky; top: 60px; z-index: 24; background: var(--panel); border-bottom: 1px solid var(--line); padding: 8px 12px 12px; }
+  .menu-toggle { display: inline-grid !important; position: relative; place-items: center; width: 34px; height: 34px; flex: none; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); color: var(--text); cursor: pointer; line-height: 0; transition: border-color .2s ease, background .2s ease, transform .12s ease; }
+  .menu-toggle:active { transform: scale(.93); }
+  .mt-line { display: block; width: 18px; height: 2px; border-radius: 2px; background: currentColor; transition: transform .3s cubic-bezier(.22,.61,.36,1), opacity .18s ease; }
+  .mt-line + .mt-line { margin-top: 4px; }
+  .nav-backdrop { display: block !important; position: fixed; inset: 0; z-index: 55; background: rgba(2, 8, 6, .55); opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s; }
+  html.nav-open .nav-backdrop { opacity: 1; visibility: visible; transition: opacity .3s ease; }
+  .mobile-nav { display: block !important; position: fixed; top: 0; left: 0; bottom: 0; z-index: 60; width: min(300px, 84vw); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); border-right: 1px solid var(--line); box-shadow: 0 18px 40px rgba(0, 0, 0, .35); padding: 10px 12px 16px; transform: translateX(-105%); visibility: hidden; transition: transform .34s cubic-bezier(.22,.61,.36,1), visibility 0s linear .34s; }
+  html.nav-open .mobile-nav { transform: translateX(0); visibility: visible; transition: transform .34s cubic-bezier(.22,.61,.36,1); }
+  html.nav-open { overflow: hidden; }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px 12px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+  .drawer-brand { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  .drawer-brand-name { font-size: 14px; font-weight: 800; letter-spacing: -.6px; color: var(--text); white-space: nowrap; }
+  .drawer-brand-name b { color: var(--green2); font-weight: 800; }
+  .drawer-close { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border: 1px solid var(--line); border-radius: 11px; background: var(--panel2); color: var(--text); cursor: pointer; line-height: 0; transition: border-color .2s ease, transform .12s ease; }
+  .drawer-close:hover { border-color: var(--line-strong); }
+  .drawer-close:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  .drawer-close:active { transform: scale(.93); }
+  .drawer-close svg { display: block; }
+  .drawer-foot { margin-top: 14px; padding: 12px 12px 2px; border-top: 1px solid var(--line); }
+  .drawer-foot-text { font-size: 11px; color: var(--muted); }
+  .mobile-nav .drawer-head, .mobile-nav .side-nav-label, .mobile-nav .side-nav-divider, .mobile-nav .nav-item, .mobile-nav .drawer-foot { opacity: 0; transform: translateX(-10px); transition: opacity .28s ease, transform .28s cubic-bezier(.22,.61,.36,1), background .2s ease, color .2s ease; }
+  html.nav-open .mobile-nav .drawer-head, html.nav-open .mobile-nav .side-nav-label, html.nav-open .mobile-nav .side-nav-divider, html.nav-open .mobile-nav .nav-item, html.nav-open .mobile-nav .drawer-foot { opacity: 1; transform: none; }
+  html.nav-open .mobile-nav a.nav-item:nth-of-type(1) { transition-delay: .05s; }
+  html.nav-open .mobile-nav a.nav-item:nth-of-type(2) { transition-delay: .09s; }
+  html.nav-open .mobile-nav a.nav-item:nth-of-type(3) { transition-delay: .13s; }
+  html.nav-open .mobile-nav a.nav-item:nth-of-type(4) { transition-delay: .17s; }
+  html.nav-open .mobile-nav a.nav-item:nth-of-type(5) { transition-delay: .21s; }
+  html.nav-open .mobile-nav a.nav-item:nth-of-type(6) { transition-delay: .25s; }
   .mobile-nav .side-nav-label { display: block; padding: 7px 12px 1px; color: var(--muted); letter-spacing: 1.35px; font-size: 9px; font-weight: 700; text-transform: uppercase; }
   .mobile-nav .side-nav-divider { display: block; height: 1px; margin: 7px 12px 3px; background: var(--line); }
   .mobile-nav .nav-item { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px; border: 0; background: transparent; color: var(--soft); border-radius: 10px; font-size: 12px; font-weight: 600; text-decoration: none; }
