@@ -4,9 +4,9 @@
  * dari ReadSwEsm_V1 (github.com/Wilykun/ReadSwEsm_V1).
  *
  * Alur:
- *  1. Versi WA Web live dulu (fetchLatestWaWebVersion), lalu
- *     fetchLatestBaileysVersion(), lalu fallback [2,3000,1043857760],
- *     timeout 8 detik, hasil di-cache per proses (fix 405, 1 Des 2026).
+ *  1. Versi Baileys latest (fetchLatestBaileysVersion),
+ *     fallback [2,3000,1043857760], timeout 8 detik,
+ *     hasil di-cache per proses.
  *  2. Browser v1 = Ubuntu + Chrome (Browsers.ubuntu('Chrome')). JANGAN iPhone
  *     (v12): WhatsApp menolak pairing code untuk profil iPhone.
  *  3. makeWASocket V1 (logger pino silent, printQRInTerminal false).
@@ -60,8 +60,7 @@ import pino from 'pino'
 import QRCode from 'qrcode'
 import makeWASocket, {
   DisconnectReason,
-  fetchLatestBaileysVersion,
-  fetchLatestWaWebVersion
+  fetchLatestBaileysVersion
 } from '@whiskeysockets/baileys'
 import { useSingleFileAuthState } from './src/authState.js'
 import { getBrowserDevice, getBrowserLabel } from './src/browserDevice.js'
@@ -601,20 +600,14 @@ async function disconnectAfterDelivery(phone) {
   })
 }
 
-// ---------- Baileys version (live dulu + timeout 8 detik, pola panel) ----------
-// 1 Des 2026: WhatsApp menolak versi repo Baileys (2.3000.1043857760)
-// dengan kode 405 — pairing baru gagal. Ambil versi live dari
-// WhatsApp Web (sw.js) dulu, baru fallback ke versi repo Baileys,
-// lalu FALLBACK_VERSION. Hasil di-cache per proses (pola panel).
+// ---------- Baileys version (timeout 8 detik, pola panel) ----------
+// Versi Baileys latest dari repo (fetchLatestBaileysVersion),
+// fallback FALLBACK_VERSION. Hasil di-cache per proses.
 let cachedBaileysVersion = null
 async function getBaileysVersion() {
   if (cachedBaileysVersion) return cachedBaileysVersion
   const controller = new AbortController()
   const fetchP = (async () => {
-    try {
-      const live = await fetchLatestWaWebVersion({ signal: controller.signal })
-      if (Array.isArray(live?.version) && live.version.length === 3 && !live.error) return live
-    } catch { /* Jatuh ke versi repo Baileys. */ }
     try {
       return await fetchLatestBaileysVersion({ signal: controller.signal })
     } catch (error) {
