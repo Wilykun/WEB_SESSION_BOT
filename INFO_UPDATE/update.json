@@ -1,6 +1,15 @@
 {
   "entries": [
     {
+      "id": "20261201-1222",
+      "title": "Pairing kini pakai versi WA Web live, tidak ditolak 405 lagi",
+      "desc": "WhatsApp menolak versi repo Baileys 2.3000.1043857760 dengan kode 405, jadi pairing code dan QR baru gagal. Server kini mengambil versi live dari web.whatsapp.com dulu (fetchLatestWaWebVersion), lalu versi repo Baileys, lalu fallback bawaan, dan hasilnya di-cache. Sudah terbukti: pairing code baru terbit lagi untuk nomor tes.",
+      "tag": "Perbaikan",
+      "day": "Selasa",
+      "date": "1 Des 2026",
+      "time": "12.22"
+    },
+    {
       "id": "20261130-1815",
       "title": "Menu HP kini drawer full-height, garis 3 tetap",
       "desc": "Tombol garis 3 di HP kini membuka drawer yang geser dari kiri menutup seluruh layar dengan latar gelap — garis 3 tetap 3 garis, tidak berubah bentuk. Drawer punya kepala SessionBot + tombol tutup X sendiri, menu muncul berurutan dengan animasi ringan, dan menutup lewat X, latar gelap, tombol Esc, atau ketuk menu. Di desktop tetap pill taskbar. Screenshot tutorial langkah 3 (kode + QR) diambil ulang dengan crop fokus, hanya bagian kodenya saja.",
@@ -533,6 +542,6 @@
     }
   ],
   "note": "Semua perubahan SessionBot (build baru dari 0, 26 Nov 2026). Entri terbaru di atas. Kategori: Fitur baru, Tampilan, Perbaikan, Bug, Fitur Error, Fitur dihapus.",
-  "updated": "2026-11-30T18:15:18+07:00",
+  "updated": "2026-12-01T12:22:00+07:00",
   "version": 2
 }
