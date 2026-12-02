@@ -1675,6 +1675,10 @@ button.btn-send-session::after { content: none; }
 .mini-log-line.err { color: #ff8a8a; }
 .mini-log-line.dim { color: var(--muted); }
 @keyframes ml-in { to { opacity: 1; transform: none; } }
+.mini-log-line .ml-cursor { display: inline-block; width: 7px; height: 12px; background: #a7f3d0; vertical-align: -2px; margin-left: 1px; animation: ml-blink .7s steps(1) infinite; }
+@keyframes ml-blink { 50% { opacity: 0; } }
+.mini-log.running .mini-log-dot { animation: ml-pulse 1s ease-in-out infinite; }
+@keyframes ml-pulse { 50% { opacity: .35; transform: scale(.7); } }
 .btn-check-ok { margin-top: 10px; }
 
 /* ---------- Beranda rata tengah (HP) ---------- */

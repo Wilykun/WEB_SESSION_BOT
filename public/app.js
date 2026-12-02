@@ -444,41 +444,88 @@
   }
 
   /* ---- Mini-log pengecekan nomor (langkah 1.5) ----
-     Baris muncul satu per satu dengan delay (efek loading/terminal),
-     lalu tombol OK — ketuk OK, baru Pilih Metode muncul. */
+     Efek terminal hacker: tiap baris diketik huruf demi huruf dengan
+     kursor berkedip, satu per satu (tidak langsung muncul semua),
+     lalu tombol OK — ketuk OK, baru Pilih Metode muncul.
+     miniLogRun = token pembatal: naik tiap run baru / hide, supaya
+     timer ketik dari run lama tidak sempat menampilkan baris basi. */
+  var miniLogRun = 0;
+  var ML_TYPE_MS = 18;   // ms per huruf saat mengetik
+  var ML_GAP_MS = 140;   // jeda antar baris
   function miniLogShow() {
     var ml = $('miniLog'); if (!ml) return;
+    miniLogRun++;
     ml.hidden = false;
+    ml.classList.add('running');
     var lines = $('miniLogLines'); if (lines) lines.innerHTML = '';
     var ok = $('checkOkBtn'); if (ok) ok.hidden = true;
   }
   function miniLogHide() {
-    var ml = $('miniLog'); if (ml) ml.hidden = true;
+    miniLogRun++;
+    var ml = $('miniLog'); if (ml) { ml.hidden = true; ml.classList.remove('running'); }
   }
-  function miniLogLine(text, cls, delay) {
-    var lines = $('miniLogLines'); if (!lines) return;
+  // Ketik satu baris huruf demi huruf. Mengembalikan waktu selesai (ms,
+  // relatif ke awal run) supaya baris berikut bisa dirantai sesudahnya.
+  function miniLogType(text, cls, startAt) {
+    var run = miniLogRun;
+    var lines = $('miniLogLines'); if (!lines) return startAt;
+    var dur = Math.max(120, text.length * ML_TYPE_MS);
     setTimeout(function () {
+      if (run !== miniLogRun) return;
       var div = document.createElement('div');
       div.className = 'mini-log-line' + (cls ? ' ' + cls : '');
-      div.textContent = text;
+      var span = document.createElement('span');
+      div.appendChild(span);
+      var cur = document.createElement('span');
+      cur.className = 'ml-cursor';
+      div.appendChild(cur);
       lines.appendChild(div);
-    }, delay || 0);
+      var i = 0;
+      var iv = setInterval(function () {
+        if (run !== miniLogRun) { clearInterval(iv); return; }
+        i++;
+        span.textContent = text.slice(0, i);
+        if (i >= text.length) {
+          clearInterval(iv);
+          if (cur.parentNode) cur.parentNode.removeChild(cur);
+        }
+      }, ML_TYPE_MS);
+    }, startAt);
+    return startAt + dur;
+  }
+  // Setelah baris terakhir selesai: matikan denyut titik loading, lalu
+  // tampilkan tombol OK (bila withOk).
+  function miniLogDoneAt(endAt, withOk) {
+    var run = miniLogRun;
+    setTimeout(function () {
+      if (run !== miniLogRun) return;
+      var ml = $('miniLog'); if (ml) ml.classList.remove('running');
+      if (withOk) { var ok = $('checkOkBtn'); if (ok) ok.hidden = false; }
+    }, endAt + 300);
   }
   function runMiniLogCheck(region) {
     miniLogShow();
     var phone = state.phone || '';
-    miniLogLine('> Memeriksa nomor ' + phone + '...', 'dim', 0);
-    miniLogLine('✓ Format: ' + phone.length + ' digit — OK', '', 260);
-    miniLogLine('✓ Negara: ' + (region.countryName || region.country || '—') + (region.callingCode ? ' +' + region.callingCode : ''), '', 520);
+    var t = 0;
+    t = miniLogType('> Memeriksa nomor ' + phone + '...', 'dim', t);
+    t += ML_GAP_MS;
+    t = miniLogType('✓ Format: ' + phone.length + ' digit — OK', '', t);
+    t += ML_GAP_MS;
+    t = miniLogType('✓ Negara: ' + (region.countryName || region.country || '—') + (region.callingCode ? ' +' + region.callingCode : ''), '', t);
+    t += ML_GAP_MS;
     var carrier = (region.carrier && region.carrier !== 'unknown') ? carrierLabel(region) : 'Operator tidak dikenal';
-    miniLogLine('✓ Operator: ' + carrier, '', 780);
-    miniLogLine('✓ Nomor valid — ketuk OK untuk lanjut.', '', 1040);
-    setTimeout(function () { var ok = $('checkOkBtn'); if (ok) ok.hidden = false; }, 1150);
+    t = miniLogType('✓ Operator: ' + carrier, '', t);
+    t += ML_GAP_MS;
+    t = miniLogType('✓ Nomor valid — ketuk OK untuk lanjut.', '', t);
+    miniLogDoneAt(t, true);
   }
   function runMiniLogError(msg) {
     miniLogShow();
-    miniLogLine('> Memeriksa nomor...', 'dim', 0);
-    miniLogLine('✗ ' + msg, 'err', 260);
+    var t = 0;
+    t = miniLogType('> Memeriksa nomor...', 'dim', t);
+    t += ML_GAP_MS;
+    t = miniLogType('✗ ' + msg, 'err', t);
+    miniLogDoneAt(t, false);
   }
   function confirmCheck() {
     state.checkConfirmed = true;
