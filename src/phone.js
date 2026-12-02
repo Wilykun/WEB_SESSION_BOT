@@ -157,7 +157,7 @@ export const CARRIER_PRODUCTS = {
  */
 export function detectCarrier(phone) {
   const digits = cleanPhone(phone)
-  if (!digits.startsWith('62') || digits.length < 6) return null
+  if (!digits.startsWith('62') || digits.length < 5) return null
   const prefix = '0' + digits.slice(2, 5)
   return CARRIER_PREFIXES[prefix] || 'unknown'
 }
@@ -167,7 +167,7 @@ export function detectCarrier(phone) {
 // prefix tidak dikenal.
 export function detectCarrierProduct(phone) {
   const digits = cleanPhone(phone)
-  if (!digits.startsWith('62') || digits.length < 6) return null
+  if (!digits.startsWith('62') || digits.length < 5) return null
   const prefix = '0' + digits.slice(2, 5)
   return CARRIER_PRODUCTS[prefix] || null
 }

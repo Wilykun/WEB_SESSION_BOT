@@ -377,7 +377,7 @@
     var r = state.region;
     // Chip muncul realtime saat mengetik, BUKAN hanya saat nomor sudah
     // 10-15 digit: region diketahui begitu kode negara dikenali, dan
-    // operator diketahui begitu prefix-nya lengkap (6 digit, mis. 628123).
+    // operator diketahui begitu prefix-nya lengkap (5 digit, mis. 62851).
     // Dulu gerbangnya state.phoneValid (butuh 10-15 digit) sehingga chip
     // operator tidak muncul saat nomor masih dikit — itu bug-nya.
     if (!state.phone || !r) { wrap.hidden = true; wrap.innerHTML = ''; return; }
@@ -392,7 +392,7 @@
     wrap.appendChild(regionChip);
 
     // Operator hanya ditampilkan kalau sudah bisa dikenali. carrier null
-    // = prefix belum lengkap (< 6 digit): chip operator disembunyikan,
+    // = prefix belum lengkap (< 5 digit): chip operator disembunyikan,
     // bukan menampilkan "tidak dikenal" saat user baru mulai mengetik.
     var carrier = r.carrier;
     if (carrier) {
@@ -592,11 +592,11 @@
     try { return (_localDisplayNames && _localDisplayNames.of(cc)) || cc; } catch (e) { return cc; }
   }
   function detectCarrierLocal(digits) {
-    if (digits.slice(0, 2) !== '62' || digits.length < 6) return null;
+    if (digits.slice(0, 2) !== '62' || digits.length < 5) return null;
     return LOCAL_CARRIER_PREFIXES['0' + digits.slice(2, 5)] || 'unknown';
   }
   function detectCarrierProductLocal(digits) {
-    if (digits.slice(0, 2) !== '62' || digits.length < 6) return null;
+    if (digits.slice(0, 2) !== '62' || digits.length < 5) return null;
     return LOCAL_CARRIER_PRODUCTS['0' + digits.slice(2, 5)] || null;
   }
   function carrierLabel(region) {
