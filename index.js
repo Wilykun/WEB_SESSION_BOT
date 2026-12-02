@@ -60,6 +60,7 @@ import pino from 'pino'
 import QRCode from 'qrcode'
 import makeWASocket, {
   DisconnectReason,
+  DEFAULT_CONNECTION_CONFIG,
   fetchLatestBaileysVersion
 } from '@whiskeysockets/baileys'
 import { useSingleFileAuthState } from './src/authState.js'
@@ -88,7 +89,9 @@ const PORT = Number(process.env.PORT || 3000)
 const CODE_TTL_SECONDS = 180 // kode pairing berlaku 3 menit (V1)
 const QR_TTL_SECONDS = 60 // QR berlaku 60 detik, lalu Baileys terbitkan yang baru
 const LINK_READY_TIMEOUT_MS = 30000 // socket baru setelah kode diterima harus 'open' max 30 detik (panel: SOCKET_READY_TIMEOUT_MS)
-const FALLBACK_VERSION = [2, 3000, 1043857760]
+// Fallback versi = versi bawaan package Baileys yang terpasang (pola V1:
+// DEFAULT_CONNECTION_CONFIG?.version); 1043857760 hanya cadangan terakhir.
+const FALLBACK_VERSION = DEFAULT_CONNECTION_CONFIG?.version || [2, 3000, 1043857760]
 // Pengiriman sesi: polling 1,5 detik, max 40 detik (pola credsjson.js V1).
 const DELIVERY_POLL_MS = 1500
 const DELIVERY_MAX_WAIT_MS = 40000
@@ -622,6 +625,8 @@ async function getBaileysVersion() {
   if (result?.timedOut) console.warn('[SessionBot] Version check timeout 8 detik; pakai fallback', FALLBACK_VERSION)
   else if (result?.error) console.warn('[SessionBot] Version check gagal; pakai fallback:', result.error?.message || result.error)
   cachedBaileysVersion = Array.isArray(result?.version) ? result.version : FALLBACK_VERSION
+  const isLatest = result?.isLatest === true
+  console.info(`[SessionBot] Baileys v${cachedBaileysVersion.join('.')}${isLatest ? '' : ' (update tersedia)'}`)
   return cachedBaileysVersion
 }
 
