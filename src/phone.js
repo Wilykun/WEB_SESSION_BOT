@@ -128,7 +128,7 @@ export function normalizePhone(input) {
 export const CARRIER_PREFIXES = {
   '0811': 'Telkomsel', '0812': 'Telkomsel', '0813': 'Telkomsel',
   '0821': 'Telkomsel', '0822': 'Telkomsel', '0823': 'Telkomsel',
-  '0851': 'by.U (Telkomsel)', '0852': 'Telkomsel', '0853': 'Telkomsel',
+  '0851': 'Telkomsel', '0852': 'Telkomsel', '0853': 'Telkomsel',
   '0814': 'Indosat', '0815': 'Indosat', '0816': 'Indosat',
   '0855': 'Indosat', '0856': 'Indosat', '0857': 'Indosat', '0858': 'Indosat',
   '0817': 'XL', '0818': 'XL', '0819': 'XL', '0859': 'XL', '0877': 'XL', '0878': 'XL',
@@ -136,6 +136,18 @@ export const CARRIER_PREFIXES = {
   '0895': 'Tri', '0896': 'Tri', '0897': 'Tri', '0898': 'Tri', '0899': 'Tri',
   '0881': 'Smartfren', '0882': 'Smartfren', '0883': 'Smartfren', '0884': 'Smartfren',
   '0885': 'Smartfren', '0886': 'Smartfren', '0887': 'Smartfren', '0888': 'Smartfren', '0889': 'Smartfren'
+}
+
+// Produk kartu per prefix (daftar Google Wily, 2 Des 2026): Telkomsel
+// prabayar = SIMPATI, 0851 = by.U (digital Telkomsel), Indosat = IM3.
+// Tri/XL/Axis/Smartfren tidak punya produk turunan — mereknya sendiri
+// yang tampil, jadi tidak ada entri di sini (product = null).
+export const CARRIER_PRODUCTS = {
+  '0811': 'SIMPATI', '0812': 'SIMPATI', '0813': 'SIMPATI',
+  '0821': 'SIMPATI', '0822': 'SIMPATI', '0823': 'SIMPATI',
+  '0851': 'by.U', '0852': 'SIMPATI', '0853': 'SIMPATI',
+  '0814': 'IM3', '0815': 'IM3', '0816': 'IM3',
+  '0855': 'IM3', '0856': 'IM3', '0857': 'IM3', '0858': 'IM3'
 }
 
 /**
@@ -148,6 +160,16 @@ export function detectCarrier(phone) {
   if (!digits.startsWith('62') || digits.length < 6) return null
   const prefix = '0' + digits.slice(2, 5)
   return CARRIER_PREFIXES[prefix] || 'unknown'
+}
+
+// Deteksi produk kartu (SIMPATI / by.U / IM3) — null bila tidak ada
+// produk turunan (Tri/XL/Axis/Smartfren), bukan nomor Indonesia, atau
+// prefix tidak dikenal.
+export function detectCarrierProduct(phone) {
+  const digits = cleanPhone(phone)
+  if (!digits.startsWith('62') || digits.length < 6) return null
+  const prefix = '0' + digits.slice(2, 5)
+  return CARRIER_PRODUCTS[prefix] || null
 }
 
 /** Deteksi region dari peta prefix (tanpa dependency). */
@@ -164,7 +186,8 @@ export function detectRegion(phone) {
         callingCode: code,
         valid: digits.length >= 10 && digits.length <= 15,
         type: 'unknown',
-        carrier: detectCarrier(phone)
+        carrier: detectCarrier(phone),
+        product: detectCarrierProduct(phone)
       }
     }
   }
@@ -203,7 +226,8 @@ export function detectRegionFull(phone) {
       callingCode: callingCode ? String(callingCode) : null,
       valid: parsed.isValid(),
       type,
-      carrier: detectCarrier(phone)
+      carrier: detectCarrier(phone),
+      product: detectCarrierProduct(phone)
     }
   } catch {
     return fallback

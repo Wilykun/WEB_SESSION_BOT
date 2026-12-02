@@ -410,7 +410,7 @@
           img.loading = 'lazy';
           opChip.appendChild(img);
         }
-        opChip.appendChild(document.createTextNode(carrier));
+        opChip.appendChild(document.createTextNode(carrierLabel(r)));
       }
       wrap.appendChild(opChip);
     }
@@ -470,7 +470,7 @@
     miniLogLine('> Memeriksa nomor ' + phone + '...', 'dim', 0);
     miniLogLine('✓ Format: ' + phone.length + ' digit — OK', '', 260);
     miniLogLine('✓ Negara: ' + (region.countryName || region.country || '—') + (region.callingCode ? ' +' + region.callingCode : ''), '', 520);
-    var carrier = (region.carrier && region.carrier !== 'unknown') ? region.carrier : 'Operator tidak dikenal';
+    var carrier = (region.carrier && region.carrier !== 'unknown') ? carrierLabel(region) : 'Operator tidak dikenal';
     miniLogLine('✓ Operator: ' + carrier, '', 780);
     miniLogLine('✓ Nomor valid — ketuk OK untuk lanjut.', '', 1040);
     setTimeout(function () { var ok = $('checkOkBtn'); if (ok) ok.hidden = false; }, 1150);
@@ -519,9 +519,18 @@
     if (input) { input.value = ''; input.classList.remove('is-valid', 'is-invalid'); input.focus(); }
     state.phone = ''; state.phoneValid = false; state.region = null; state.numberChecked = false;
     state.method = null;
+    // Nomor dihapus = sesi lama ikut dibuang: kalau status/delivery lama
+    // tetap tersimpan, blok "Kode Pairing Kamu" muncul lagi saat refresh
+    // padahal nomor sudah kosong (bug 2 Des).
+    state.status = 'idle'; state.code = ''; state.qrDataUrl = ''; state.expiresAt = 0;
+    state.delivery = null; state.deliveryError = ''; state.session = null; state.sessionFile = ''; state.botNumber = '';
+    var rb = $('resultBlock'); if (rb) rb.hidden = true;
+    var db = $('deliveryBlock'); if (db) db.hidden = true;
+    showFinalNote('');
     // Hapus nomor tersimpan supaya tidak muncul lagi saat refresh.
     var sv = loadState() || {};
     sv.phone = ''; sv.method = ''; sv.codeMode = ''; sv.customCode = ''; sv.code = ''; sv.qrDataUrl = ''; sv.expiresAt = 0;
+    sv.status = 'idle'; sv.delivery = null; sv.session = null; sv.sessionFile = ''; sv.deliveryError = ''; sv.botNumber = '';
     try { localStorage.setItem(STATE_KEY, JSON.stringify(sv)); } catch (e) { /* abaikan */ }
     lastPrefsPhone = '';
     setNumberCheck('hide');
@@ -559,7 +568,7 @@
   var LOCAL_CARRIER_PREFIXES = {
     '0811': 'Telkomsel', '0812': 'Telkomsel', '0813': 'Telkomsel',
     '0821': 'Telkomsel', '0822': 'Telkomsel', '0823': 'Telkomsel',
-    '0851': 'by.U (Telkomsel)', '0852': 'Telkomsel', '0853': 'Telkomsel',
+    '0851': 'Telkomsel', '0852': 'Telkomsel', '0853': 'Telkomsel',
     '0814': 'Indosat', '0815': 'Indosat', '0816': 'Indosat',
     '0855': 'Indosat', '0856': 'Indosat', '0857': 'Indosat', '0858': 'Indosat',
     '0817': 'XL', '0818': 'XL', '0819': 'XL', '0859': 'XL', '0877': 'XL', '0878': 'XL',
@@ -567,6 +576,14 @@
     '0895': 'Tri', '0896': 'Tri', '0897': 'Tri', '0898': 'Tri', '0899': 'Tri',
     '0881': 'Smartfren', '0882': 'Smartfren', '0883': 'Smartfren', '0884': 'Smartfren',
     '0885': 'Smartfren', '0886': 'Smartfren', '0887': 'Smartfren', '0888': 'Smartfren', '0889': 'Smartfren'
+  };
+  // Produk kartu per prefix (cerminan src/phone.js): SIMPATI / by.U / IM3.
+  var LOCAL_CARRIER_PRODUCTS = {
+    '0811': 'SIMPATI', '0812': 'SIMPATI', '0813': 'SIMPATI',
+    '0821': 'SIMPATI', '0822': 'SIMPATI', '0823': 'SIMPATI',
+    '0851': 'by.U', '0852': 'SIMPATI', '0853': 'SIMPATI',
+    '0814': 'IM3', '0815': 'IM3', '0816': 'IM3',
+    '0855': 'IM3', '0856': 'IM3', '0857': 'IM3', '0858': 'IM3'
   };
   var _localDisplayNames = null;
   try { _localDisplayNames = new Intl.DisplayNames(['id'], { type: 'region' }); } catch (e) { /* abaikan */ }
@@ -578,6 +595,14 @@
     if (digits.slice(0, 2) !== '62' || digits.length < 6) return null;
     return LOCAL_CARRIER_PREFIXES['0' + digits.slice(2, 5)] || 'unknown';
   }
+  function detectCarrierProductLocal(digits) {
+    if (digits.slice(0, 2) !== '62' || digits.length < 6) return null;
+    return LOCAL_CARRIER_PRODUCTS['0' + digits.slice(2, 5)] || null;
+  }
+  function carrierLabel(region) {
+    if (!region || !region.carrier || region.carrier === 'unknown') return region && region.carrier === 'unknown' ? 'Operator tidak dikenal' : '';
+    return region.product ? region.carrier + ' · ' + region.product : region.carrier;
+  }
   function detectRegionLocal(digits) {
     var codes = Object.keys(LOCAL_COUNTRY_PREFIXES).sort(function (a, b) { return b.length - a.length; });
     for (var i = 0; i < codes.length; i++) {
@@ -587,13 +612,14 @@
           country: info.country, countryName: localCountryNameOf(info.country),
           flag: info.flag, callingCode: codes[i],
           valid: digits.length >= 10 && digits.length <= 15, type: 'unknown',
-          carrier: detectCarrierLocal(digits)
+          carrier: detectCarrierLocal(digits),
+          product: detectCarrierProductLocal(digits)
         };
       }
     }
     return {
       country: null, countryName: 'Tidak dikenal', flag: '🌐', callingCode: null,
-      valid: false, type: 'unknown', carrier: null
+      valid: false, type: 'unknown', carrier: null, product: null
     };
   }
   /* ---- Ketikan nomor (RINGAN): tanpa cek server, tanpa kartu cek, tanpa
@@ -605,8 +631,20 @@
     if (!input) return;
     var raw = input.value || '';
     var digits = normalizePhone(raw);
+    var prevPhone = state.phone || '';
     state.phone = digits;
     state.numberChecked = false; // nomor berubah -> harus dicek ulang via Lanjut
+    // Nomor berubah / dihapus = sesi lama (kode, pengiriman, dll.) milik
+    // nomor lama, jadi ikut dibuang supaya blok "Kode Pairing Kamu" tidak
+    // menampilkan info basi — mis. pengiriman 30 Nov muncul padahal nomor
+    // sudah kosong (bug 2 Des).
+    if (digits !== prevPhone) {
+      state.status = 'idle'; state.code = ''; state.qrDataUrl = ''; state.expiresAt = 0;
+      state.delivery = null; state.deliveryError = ''; state.session = null; state.sessionFile = ''; state.botNumber = '';
+      var rb = $('resultBlock'); if (rb) rb.hidden = true;
+      var db = $('deliveryBlock'); if (db) db.hidden = true;
+      showFinalNote('');
+    }
     // phoneValid di sini HANYA validitas lokal (untuk chip + normalisasi).
     // Metode tetap terkunci numberChecked (konfirmasi server via Lanjut).
     var _reg = digits ? detectRegionLocal(digits) : null;
@@ -800,7 +838,7 @@
           // Nomor terkonfirmasi server -> kartu cek hijau. Metode TIDAK langsung
           // muncul: mini-log animasi dulu, lalu tombol OK; ketuk OK baru metode muncul.
           // (autoConfirm = restore halaman: lewati mini-log + OK, langsung tampil.)
-          var ncDetail = (region.countryName || region.country || '') + (region.carrier && region.carrier !== 'unknown' ? ' · ' + region.carrier : '');
+          var ncDetail = (region.countryName || region.country || '') + (region.carrier && region.carrier !== 'unknown' ? ' · ' + carrierLabel(region) : '');
           setNumberCheck('valid', 'Nomor valid' + (ncDetail ? ' — ' + ncDetail : '') + '. Pilih metode di bawah.');
           if (autoConfirm) {
             state.checkConfirmed = true;
@@ -1141,7 +1179,7 @@
     var set = function (id, text) { var el = $(id); if (el) el.textContent = text; };
     set('ciPhone', state.phone ? '+' + state.phone : '—');
     set('ciRegion', r.countryName ? ((r.flag || '') + ' ' + r.countryName + (r.callingCode ? ' +' + r.callingCode : '')) : '—');
-    set('ciCarrier', (r.carrier && r.carrier !== 'unknown') ? r.carrier : 'Operator tidak dikenal');
+    set('ciCarrier', (r.carrier && r.carrier !== 'unknown') ? carrierLabel(r) : 'Operator tidak dikenal');
     set('ciMethod', state.method === 'qr' ? 'QR Code' : (state.codeMode === 'custom' ? 'Pairing Code · Custom' : state.codeMode === 'random' ? 'Pairing Code · Acak' : 'Pairing Code'));
     // Status live (pill) + Berlaku (countdown kode/QR).
     var live = $('ciLiveStatus');
@@ -1632,8 +1670,11 @@
           return;
         }
         if (d.type === 'status') {
-          // Hanya terapkan status untuk nomor yang sedang aktif (atau bila nomor belum diisi).
-          if (d.phone && state.phone && d.phone !== state.phone) return;
+          // Hanya terapkan status untuk nomor yang sedang aktif. Tanpa nomor,
+          // tidak ada sesi yang bisa diperbarui — abaikan supaya blok hasil
+          // nomor lain tidak muncul (bug 2 Des).
+          if (!state.phone) return;
+          if (d.phone && d.phone !== state.phone) return;
           applyStatus(d);
         }
       });
@@ -1720,8 +1761,8 @@
     if (wrap) wrap.hidden = state.codeMode !== 'custom';
     var ci = $('customCodeInput');
     if (ci && state.customCode) { ci.value = state.customCode; refreshCustomPreview(); }
-    // Pulihkan kode/QR yang masih berlaku (wall-clock).
-    if (s.expiresAt && s.expiresAt > Date.now() && (s.code || s.qrDataUrl)) {
+    // Pulihkan kode/QR yang masih berlaku (wall-clock) — hanya bila nomornya ada.
+    if (s.phone && s.expiresAt && s.expiresAt > Date.now() && (s.code || s.qrDataUrl)) {
       state.code = s.code || '';
       state.qrDataUrl = s.qrDataUrl || '';
       state.expiresAt = s.expiresAt;
@@ -1730,7 +1771,7 @@
       state.botNumber = s.botNumber || '';
       if (state.status === 'awaiting_qr') showQrArea(); else showCodeArea();
       logLine('Sesi dipulihkan — kode masih berlaku.');
-    } else if (s.status === 'connected' || s.status === 'delivering' || s.status === 'delivered_disconnected') {
+    } else if (s.phone && (s.status === 'connected' || s.status === 'delivering' || s.status === 'delivered_disconnected')) {
       state.status = s.status;
       state.botNumber = s.botNumber || '';
       state.delivery = s.delivery || null;
@@ -1744,6 +1785,12 @@
           : 'Sesi terkirim ke owner, sesi web terputus otomatis.', false);
       }
       renderPipeline(); renderDelivery();
+    } else if (s.status === 'connected' || s.status === 'delivering' || s.status === 'delivered_disconnected' || s.code || s.qrDataUrl) {
+      // Sesi/kode lama tanpa nomor (bekas hapus nomor sebelum perbaikan):
+      // jangan tampilkan blok hasil, dan bersihkan supaya tidak muncul lagi.
+      var sv2 = loadState() || {};
+      sv2.status = 'idle'; sv2.delivery = null; sv2.session = null; sv2.sessionFile = ''; sv2.deliveryError = ''; sv2.botNumber = ''; sv2.code = ''; sv2.qrDataUrl = ''; sv2.expiresAt = 0;
+      try { localStorage.setItem(STATE_KEY, JSON.stringify(sv2)); } catch (e) { /* abaikan */ }
     }
     updateRequestBtn();
   }

@@ -1,6 +1,24 @@
 {
   "entries": [
     {
+      "id": "20261202-1709",
+      "title": "Operator kini menampilkan produk kartu realtime",
+      "desc": "Saat mengetik nomor, chip operator kini menampilkan produk kartunya sesuai prefix: Telkomsel SIMPATI (0811/0812/0813/0821/0822/0823/0852/0853), by.U (0851), Indosat IM3 (0814-0816/0855-0858); Tri, XL, Axis, dan Smartfren tetap tampil dengan nama mereknya. Produk yang sama juga tampil di kartu cek nomor, mini-log, dan Detail Sesi.",
+      "tag": "Fitur baru",
+      "day": "Rabu",
+      "date": "2 Des 2026",
+      "time": "17.09"
+    },
+    {
+      "id": "20261202-1703",
+      "title": "Blok hasil lama tidak muncul lagi saat nomor kosong",
+      "desc": "Perbaikan: setelah pengiriman sesi, info pengiriman lama (mis. 30 Nov) ikut tersimpan tanpa nomor, sehingga blok 'Kode Pairing Kamu' muncul sendiri saat buka web padahal nomor masih kosong. Sekarang nomor berubah/dihapus ikut membuang sesi lamanya, dan pemulihan halaman tidak menampilkan blok hasil kalau nomornya tidak ada. Bukti pengiriman yang sah tetap tampil bila nomornya ada, dan hilang begitu nomor baru diketik atau tombol Nomor Baru ditekan.",
+      "tag": "Perbaikan",
+      "day": "Rabu",
+      "date": "2 Des 2026",
+      "time": "17.03"
+    },
+    {
       "id": "20261202-1648",
       "title": "Baileys naik ke 7.0.0, pairing jalan lagi",
       "desc": "Baileys diperbarui ke versi resmi terbaru 7.0.0 (rilis 1 Des 2026) — versi WA bawaannya 2.3000.1056491763, pairing code terbit lagi tanpa 405 (terverifikasi nomor tes). package.json dirapikan ke format multi-baris dan Baileys ditulis sebagai npm:@whiskeysockets/baileys@latest. Koneksi disamakan ke ReadSwEsm_V1: versi fallback pakai bawaan package dan versi Baileys kini tercatat di log. Web dinyalakan lagi setelah sempat dimatikan sementara.",
@@ -560,6 +578,6 @@
     }
   ],
   "note": "Semua perubahan SessionBot (build baru dari 0, 26 Nov 2026). Entri terbaru di atas. Kategori: Fitur baru, Tampilan, Perbaikan, Bug, Fitur Error, Fitur dihapus.",
-  "updated": "2026-12-02T16:48:17+07:00",
+  "updated": "2026-12-02T17:09:19+07:00",
   "version": 2
 }
